@@ -27,3 +27,14 @@ jobs:
 
       - name: Run tests
         run: dotnet test --no-build --configuration Release --verbosity normal
+
+      - name: Smoke Test
+        run: curl -f http://localhost:8080/health || exit 1
+
+      - name: Check Prometheus target status
+        run: |
+          STATUS=$(curl -s "http://localhost:9090/api/v1/query?query=up" | jq -r '.data.result[0].value[1]')
+          if [ "$STATUS" != "1" ]; then
+            echo "Target is down. Failing pipeline."
+            exit 1
+          fi
